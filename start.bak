@@ -1,0 +1,83 @@
+# conda GLIBCXX 依赖，应该不需要了，因为不使用conda环境了
+conda install -c conda-forge libstdcxx-ng
+strings $CONDA_PREFIX/lib/libstdc++.so.6 | grep GLIBCXX
+
+# 安装
+git clone https://github.com/introlab/rtabmap.git
+cd rtabmap
+git checkout tags/0.21.10-humble
+cd build
+# conda activate xfeatpy311
+
+      -DPYTHON_LIBRARY="$CONDA_PREFIX/lib/libpython3.11.so.1.0" \
+
+      # 调试
+      -DCMAKE_BUILD_TYPE=Debug \
+
+# 使用anaconda虚拟环境，但调用python模型脚本会出现段错误问题，如果使用本机python环境好像不会？
+cmake -DWITH_PYTHON=ON \
+      -DTorch_DIR="$CONDA_PREFIX/lib/python3.11/site-packages/torch/lib" \
+      -DPython3_EXECUTABLE="$CONDA_PREFIX/bin/python" \
+      -Dpybind11_DIR="$CONDA_PREFIX/lib/python3.11/site-packages/pybind11/share/cmake/pybind11" \
+      ..
+
+# libtorch，其中pyDetector被完全改造，这是实验使用的命令，注意改为你自己的路径
+cmake -DWITH_TORCH=ON \
+      -DCMAKE_PREFIX_PATH=~/CUDA_C++/libtorch \
+      -DWITH_PYTHON=ON \
+      ..
+
+make -j4  (按内存和可用cpu设置)
+sudo make install
+
+# 卸载
+cd ....../rtabmap/build
+sudo make uninstall
+cd .. && rm -rf build
+rm -rf ~/Documents/RTAB-Map
+rm -rf ~/.rtabmap/rtabmap.ini
+
+
+# 启动
+# QT软件渲染，WSL2 QT-BUG修复
+export LIBGL_ALWAYS_SOFTWARE=1
+# anaconda虚拟环境，为上方内容适配
+export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:$LD_LIBRARY_PATH"
+# libtorch路径，可以加入.bashrc
+export LD_LIBRARY_PATH=~/CUDA_C++/libtorch/lib:$LD_LIBRARY_PATH
+sudo ldconfig
+rtabmap
+rtabmap-databaseViewer
+
+# evo
+evo_ape tum std_poses.txt SIFT_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt SIFT_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt SIFT_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt ORB_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt ORB_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt ORB_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt BRISK_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt BRISK_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt BRISK_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt GFTT+ORB_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt GFTT+ORB_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt GFTT+ORB_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt KAZE_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt KAZE_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt KAZE_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt ORB-OCTREE_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt ORB-OCTREE_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt ORB-OCTREE_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt SUPERPOINT_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt SUPERPOINT_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt SUPERPOINT_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt XFeat_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt XFeat_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt XFeat_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz

@@ -1,0 +1,86 @@
+# 在WSL2-Ubuntu22.04上运行
+# 请不要使用anaconda虚拟环境来对接pyDetector接口，其调用python模型脚本会出现段错误问题。
+
+# 下载本补丁
+git clone https://github.com/nancheng233/RTABMAP_XFeat.git
+
+# 安装RTABMAP主体
+git clone https://github.com/introlab/rtabmap.git
+cd rtabmap
+git checkout tags/0.21.10-humble
+# 将被修改的文件转为备份格式
+mv ./corelib/include/rtabmap/core/Features2d.h ./corelib/include/rtabmap/core/Features2d.h.bak 
+mv ./corelib/src/Features2d.cpp ./corelib/src/Features2d.cpp.bak 
+mv ./corelib/src/python/PyDetector.h ./corelib/src/python/PyDetector.h.bak
+mv ./corelib/src/python/PyDetector.cpp ./corelib/src/python/PyDetector.cpp.bak
+# 安装
+cd ../RTABMAP_XFeat
+cp corelib/include/rtabmap/core/* ../rtabmap/corelib/include/rtabmap/core
+cp corelib/src/Features2d.cpp ../rtabmap/corelib/src
+cp corelib/src/python/* ../rtabmap/corelib/src/python
+
+# 编译，使用C++的libtorch，其中pyDetector被完全改造，这是实验使用的命令，注意改为你自己的路径
+cd build
+cmake -DWITH_TORCH=ON \
+      -DCMAKE_PREFIX_PATH=path_to_your_libtorch/libtorch \
+      -DWITH_PYTHON=ON \
+      ..
+
+# 如果需要调试，则加上
+      -DCMAKE_BUILD_TYPE=Debug \
+
+# (按内存和可用cpu设置)
+make -j4 
+sudo make install
+
+# 卸载
+cd ....../rtabmap/build
+sudo make uninstall
+cd .. && rm -rf build
+rm -rf ~/Documents/RTAB-Map
+rm -rf ~/.rtabmap/rtabmap.ini
+
+
+# 启动
+# QT软件渲染，WSL2 QT-BUG修复
+export LIBGL_ALWAYS_SOFTWARE=1
+# libtorch路径，可以加入.bashrc
+export LD_LIBRARY_PATH=path_to_your_libtorch/libtorch/lib:$LD_LIBRARY_PATH
+sudo ldconfig
+# 启动主体
+rtabmap
+# 启动配套的可视化工具
+rtabmap-databaseViewer
+
+# evo 轨迹
+evo_ape tum std_poses.txt SIFT_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt SIFT_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt SIFT_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt ORB_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt ORB_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt ORB_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt BRISK_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt BRISK_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt BRISK_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt GFTT+ORB_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt GFTT+ORB_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt GFTT+ORB_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt KAZE_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt KAZE_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt KAZE_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt ORB-OCTREE_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt ORB-OCTREE_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt ORB-OCTREE_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt SUPERPOINT_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt SUPERPOINT_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt SUPERPOINT_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
+
+evo_ape tum std_poses.txt XFeat_poses_aligned.txt -va --plot --plot_mode=xyz
+evo_rpe tum std_poses_odom.txt XFeat_poses_odom_aligned.txt --delta 1 --delta_unit f -va --plot --plot_mode=xyz
+evo_traj tum std_poses.txt XFeat_poses_aligned.txt --ref=std_poses.txt -p --plot_mode=xyz
